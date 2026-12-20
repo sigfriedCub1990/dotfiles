@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+#
+# i3blocks blocklet: Bluetooth status
+#
+# Shows a state icon (off / on-idle / connected) and, for every connected
+# device, an icon for its type plus its battery level when the device reports it.
+#
+# Left click opens bluetui in a floating terminal (focuses it if already open).
+#
+# Env vars (all optional):
+#   OFF_COLOR        icon color when the adapter is off / missing   (#666666)
+#   ON_COLOR         icon color when on but nothing is connected    (#FFFFFF)
+#   CONNECTED_COLOR  icon color when at least one device connected  (#5FAFFF)
+#   LOW_COLOR        battery color when <= LOW_BATTERY              (#FF5F5F)
+#   LOW_BATTERY      low battery threshold in %                     (20)
+
+OFF_COLOR=${OFF_COLOR:-#666666}
+ON_COLOR=${ON_COLOR:-#FFFFFF}
+CONNECTED_COLOR=${CONNECTED_COLOR:-#5FAFFF}
+LOW_COLOR=${LOW_COLOR:-#FF5F5F}
+LOW_BATTERY=${LOW_BATTERY:-20}
+
+# Nerd Font (Material Design) glyphs
+ICON_OFF=$(printf '\U000F00B2')        # bluetooth-off
+ICON_ON=$(printf '\U000F00AF')         # bluetooth
+ICON_CONNECTED=$(printf '\U000F00B1')  # bluetooth-connect
+
+device_icon() {
+    case "$1" in
+        audio-headset|audio-headphones) printf '\U000F02CB' ;;  # headphones
+        audio-card|audio-speaker)       printf '\U000F04C3' ;;  # speaker
+        input-gaming)                   printf '\U000F0297' ;;  # gamepad
+        input-mouse)                    printf '\U000F037D' ;;  # mouse
+        input-keyboard)                 printf '\U000F030C' ;;  # keyboard
+        input-tablet)                   printf '\U000F04F7' ;;  # tablet
+        phone)                          printf '\U000F011C' ;;  # cellphone
+        computer)                       printf '\U000F0322' ;;  # laptop
+        *)                              printf '\U000F00AF' ;;  # generic bluetooth
+    esac
+}
+
+bt() { timeout 2 bluetoothctl "$@" 2>/dev/null; }
+
+# Left click -> bluetui (floating, see the float_* rules in the i3 config)
+if [[ "$BLOCK_BUTTON" == 1 ]]; then
+    if i3-msg -t get_tree | grep -q '"instance":"float_bluetui"'; then
+        i3-msg -q '[instance="float_bluetui"] focus'
+    else
+        setsid -f ghostty --x11-instance-name=float_bluetui --font-size=10 -e bluetui >/dev/null 2>&1
+    fi
+fi
+
+show=$(bt show)
+if [[ -z "$show" ]] || ! grep -q 'Powered: yes' <<<"$show"; then
+    echo "<span color='$OFF_COLOR'>$ICON_OFF</span>"
+    exit 0
+fi
+
+out=""
+while read -r _ mac _; do
+    [[ -n "$mac" ]] || continue
+    info=$(bt info "$mac")
+    icon=$(sed -n 's/^\s*Icon: //p' <<<"$info")
+    battery=$(sed -n 's/^\s*Battery Percentage: .*(\([0-9]\+\)).*/\1/p' <<<"$info")
+
+    out+=" $(device_icon "$icon")"
+    if [[ -n "$battery" ]]; then
+        if (( battery <= LOW_BATTERY )); then
+            out+=" <span color='$LOW_COLOR'>${battery}%</span>"
+        else
+            out+=" ${battery}%"
+        fi
+    fi
+done < <(bt devices Connected)
+
+if [[ -n "$out" ]]; then
+    echo "<span color='$CONNECTED_COLOR'>$ICON_CONNECTED</span>$out"
+else
+    echo "<span color='$ON_COLOR'>$ICON_ON</span>"
+fi
