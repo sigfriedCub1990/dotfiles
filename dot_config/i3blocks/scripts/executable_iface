@@ -17,6 +17,18 @@
 
 #------------------------------------------------------------------------
 
+# Left click -> impala (floating, see the float_* rules in the i3 config).
+# Handled first so it also works while the interface is down.
+if [[ "$BLOCK_BUTTON" == 1 ]]; then
+  if i3-msg -t get_tree | grep -q '"instance":"float_impala"'; then
+    i3-msg -q '[instance="float_impala"] focus'
+  else
+    setsid -f ghostty --x11-instance-name=float_impala --font-size=10 -e impala >/dev/null 2>&1
+  fi
+fi
+
+#------------------------------------------------------------------------
+
 # Use the provided interface, otherwise the device used for the default route.
 IF="${IFACE:-$BLOCK_INSTANCE}"
 IF="${IF:-$(ip route | awk '/^default/ { print $5 ; exit }')}"

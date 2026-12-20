@@ -9,6 +9,10 @@ BASE_COLOR=#5fff5f
 UPDATE_COLOR=#FFFF85
 LABEL= 
 
+[claude-usage]
+command=$SCRIPT_DIR/claude-usage
+interval=30
+
 [music]
 # command=sb-music
 # interval=1

@@ -1,6 +1,6 @@
 ## Basic definitions
 set $mod Mod4
-set $terminal ghostty
+set $terminal kitty
 set $browser firefox-developer-edition
 set $default_border 2
 set $gaps_size 7
@@ -12,6 +12,7 @@ default_floating_border pixel $default_border
 
 ## Autostart
 exec --no-startup-id snixembed --fork
+exec --no-startup-id systemctl --user start vicinae.service
 
 ## Dropdowns
 for_window [instance="dropdown_*"] floating enable
@@ -26,8 +27,15 @@ for_window [instance="dropdown_ngrrram"] move position center
 for_window [instance="dropdown_lf"] resize set 900 900
 for_window [instance="dropdown_lf"] move position center
 
+## Floating TUIs (opened from i3blocks)
+for_window [instance="float_*"] floating enable
+for_window [instance="float_*"] border pixel 3
+for_window [instance="float_impala"] resize set 900 600
+for_window [instance="float_bluetui"] resize set 900 600
+for_window [instance="float_*"] move position center
+
 ## Basic bindings
-bindsym $mod+Return exec --no-startup-id $terminal --font-size=10
+bindsym $mod+Return exec --no-startup-id $terminal
 bindsym $mod+grave exec --no-startup-id dmenuunicode
 bindsym $mod+Escape workspace back_and_forth
 bindsym $mod+BackSpace exec sysact
@@ -192,6 +200,7 @@ client.urgent           $red        $red        $white      $red            $red
 bar {
   font pango:Noto Sans Mono, Noto Color Emoji, Symbols Nerd Font Mono 10
   status_command i3blocks
+  tray_output DisplayPort-3
   position top
   separator_symbol "|"
   colors {

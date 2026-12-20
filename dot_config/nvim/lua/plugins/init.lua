@@ -52,6 +52,7 @@ return {
 		event = "BufReadPost",
 		config = function()
 			local lib = require("config.lib")
+
 			require("mini.indentscope").setup()
 			require("mini.pairs").setup()
 			require("mini.statusline").setup({
@@ -60,6 +61,7 @@ return {
 				},
 			})
 			require("mini.icons").setup()
+			require("mini.starter").setup()
 		end,
 	},
 }
